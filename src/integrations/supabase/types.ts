@@ -335,14 +335,6 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      is_flat_manager: {
-        Args: { _flat_id: string; _user_id: string }
-        Returns: boolean
-      }
-      is_flat_member: {
-        Args: { _flat_id: string; _user_id: string }
-        Returns: boolean
-      }
       redeem_flat_invite: {
         Args: { _code: string; _display_name: string }
         Returns: string
