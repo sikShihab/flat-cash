@@ -14,16 +14,342 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      deposits: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          date: string
+          flat_id: string
+          id: string
+          member_id: string
+          note: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string
+          date: string
+          flat_id: string
+          id?: string
+          member_id: string
+          note?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          date?: string
+          flat_id?: string
+          id?: string
+          member_id?: string
+          note?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deposits_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deposits_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "flat_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      extra_expenses: {
+        Row: {
+          amount: number
+          category: string
+          created_at: string
+          created_by: string
+          description: string
+          flat_id: string
+          id: string
+          month: string
+        }
+        Insert: {
+          amount: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          description: string
+          flat_id: string
+          id?: string
+          month: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          created_at?: string
+          created_by?: string
+          description?: string
+          flat_id?: string
+          id?: string
+          month?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extra_expenses_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flat_invites: {
+        Row: {
+          code: string
+          created_at: string
+          created_by: string
+          expires_at: string
+          flat_id: string
+          id: string
+          member_id: string | null
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          flat_id: string
+          id?: string
+          member_id?: string | null
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          flat_id?: string
+          id?: string
+          member_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flat_invites_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "flat_invites_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "flat_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flat_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          flat_id: string
+          id: string
+          role: Database["public"]["Enums"]["flat_role"]
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          flat_id: string
+          id?: string
+          role?: Database["public"]["Enums"]["flat_role"]
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          flat_id?: string
+          id?: string
+          role?: Database["public"]["Enums"]["flat_role"]
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "flat_members_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      flats: {
+        Row: {
+          created_at: string
+          currency: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          currency?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      meal_entries: {
+        Row: {
+          count: number
+          created_at: string
+          date: string
+          flat_id: string
+          id: string
+          member_id: string
+        }
+        Insert: {
+          count?: number
+          created_at?: string
+          date: string
+          flat_id: string
+          id?: string
+          member_id: string
+        }
+        Update: {
+          count?: number
+          created_at?: string
+          date?: string
+          flat_id?: string
+          id?: string
+          member_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meal_entries_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meal_entries_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "flat_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          currency: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          currency?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          currency?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shopping_expenses: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string
+          date: string
+          description: string
+          flat_id: string
+          id: string
+          paid_by_member_id: string | null
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string
+          date: string
+          description: string
+          flat_id: string
+          id?: string
+          paid_by_member_id?: string | null
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string
+          date?: string
+          description?: string
+          flat_id?: string
+          id?: string
+          paid_by_member_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_expenses_flat_id_fkey"
+            columns: ["flat_id"]
+            isOneToOne: false
+            referencedRelation: "flats"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopping_expenses_paid_by_member_id_fkey"
+            columns: ["paid_by_member_id"]
+            isOneToOne: false
+            referencedRelation: "flat_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      is_flat_manager: {
+        Args: { _flat_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_flat_member: {
+        Args: { _flat_id: string; _user_id: string }
+        Returns: boolean
+      }
+      redeem_flat_invite: {
+        Args: { _code: string; _display_name: string }
+        Returns: string
+      }
     }
     Enums: {
-      [_ in never]: never
+      flat_role: "manager" | "member"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +476,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      flat_role: ["manager", "member"],
+    },
   },
 } as const
