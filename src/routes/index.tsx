@@ -623,6 +623,3 @@ function NoteEditor() {
     />
   );
 }
-    </div>
-  );
-}
