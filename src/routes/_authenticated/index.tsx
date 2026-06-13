@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Utensils, ShoppingCart, Wallet, BarChart3, Users, Settings as Cog,
   Plus, Trash2, ChevronLeft, ChevronRight, Sparkles, Loader2, LogOut,
-  Droplet, Receipt, Copy, UserPlus, Sun, Moon,
+  Droplet, Receipt, Copy, UserPlus, Minus, Pencil, Check, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
