@@ -273,31 +273,28 @@ function Overview({ s, currency }: { s: ReturnType<typeof summarize>; currency: 
 }
 
 /* ---------------- Meals ---------------- */
+function nick(name: string) {
+  return (name ?? "").trim().split(/\s+/)[0] || name;
+}
+
 function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: string; month: string; members: any[]; meals: any[]; isManager: boolean }) {
   const days = daysInMonth(month);
   const invalidate = useInvalidateAll();
 
   const mealMap = useMemo(() => {
-    const m: Record<string, Record<string, { lunch: boolean; dinner: boolean }>> = {};
-    meals.forEach((r) => {
-      (m[r.date] ??= {})[r.member_id] = { lunch: !!r.lunch, dinner: !!r.dinner };
-    });
+    const m: Record<string, Record<string, number>> = {};
+    meals.forEach((r) => { (m[r.date] ??= {})[r.member_id] = Number(r.count) || 0; });
     return m;
   }, [meals]);
 
-  const toggle = async (
-    date: string,
-    memberId: string,
-    current: { lunch: boolean; dinner: boolean },
-    which: "lunch" | "dinner",
-  ) => {
+  const setCount = async (date: string, memberId: string, count: number) => {
     if (!isManager) return;
-    const next = { ...current, [which]: !current[which] };
-    if (!next.lunch && !next.dinner) {
+    const c = Math.max(0, Math.min(20, Math.round(count)));
+    if (c <= 0) {
       await supabase.from("meal_entries").delete().eq("flat_id", flatId).eq("date", date).eq("member_id", memberId);
     } else {
       await supabase.from("meal_entries").upsert(
-        { flat_id: flatId, date, member_id: memberId, lunch: next.lunch, dinner: next.dinner },
+        { flat_id: flatId, date, member_id: memberId, count: c },
         { onConflict: "flat_id,member_id,date" },
       );
     }
@@ -308,18 +305,22 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
 
   return (
     <Card className="glass-card overflow-hidden rounded-2xl p-0">
-      <div className="border-b border-border/60 px-5 py-4">
+      <div className="border-b border-border/60 px-4 py-3 sm:px-5 sm:py-4">
         <h2 className="text-base font-semibold">Daily Meals</h2>
         <p className="text-xs text-muted-foreground">
-          {isManager ? "Tap L for lunch · D for dinner — each counts as 1 meal." : "View-only"}
+          {isManager ? "Tap + / − to set meals (lunch, dinner, snacks — any count)." : "View-only"}
         </p>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="w-full text-xs sm:text-sm">
           <thead className="bg-secondary/40 text-xs uppercase tracking-wide text-muted-foreground">
             <tr>
-              <th className="sticky left-0 z-10 bg-secondary/80 px-3 py-2 text-left">Day</th>
-              {members.map((m) => <th key={m.id} className="px-2 py-2 text-center">{m.display_name}</th>)}
+              <th className="sticky left-0 z-10 bg-secondary/80 px-2 py-2 text-left sm:px-3">Day</th>
+              {members.map((m) => (
+                <th key={m.id} className="px-1.5 py-2 text-center font-semibold sm:px-2" title={m.display_name}>
+                  {nick(m.display_name)}
+                </th>
+              ))}
               <th className="px-2 py-2 text-center">Σ</th>
             </tr>
           </thead>
@@ -327,23 +328,19 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
             {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
               const dk = dateKey(month, d);
               const day = mealMap[dk] ?? {};
-              const sum = members.reduce((a, m) => {
-                const v = day[m.id];
-                return a + (v?.lunch ? 1 : 0) + (v?.dinner ? 1 : 0);
-              }, 0);
+              const sum = members.reduce((a, m) => a + (day[m.id] || 0), 0);
               return (
                 <tr key={dk} className="border-t border-border/40">
-                  <td className="sticky left-0 z-10 bg-card/80 px-3 py-1.5 text-left text-muted-foreground">{d}</td>
+                  <td className="sticky left-0 z-10 bg-card/80 px-2 py-1.5 text-left text-muted-foreground sm:px-3">{d}</td>
                   {members.map((m) => {
-                    const v = day[m.id] ?? { lunch: false, dinner: false };
+                    const v = day[m.id] || 0;
                     return (
                       <td key={m.id} className="px-1 py-1 text-center">
-                        <div className="inline-flex gap-1">
-                          <MealPill active={v.lunch} disabled={!isManager} variant="lunch"
-                            onClick={() => toggle(dk, m.id, v, "lunch")} />
-                          <MealPill active={v.dinner} disabled={!isManager} variant="dinner"
-                            onClick={() => toggle(dk, m.id, v, "dinner")} />
-                        </div>
+                        <MealStepper
+                          value={v}
+                          disabled={!isManager}
+                          onChange={(nv) => setCount(dk, m.id, nv)}
+                        />
                       </td>
                     );
                   })}
@@ -352,7 +349,7 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
               );
             })}
             <tr className="border-t border-border bg-secondary/30 font-semibold">
-              <td className="sticky left-0 bg-secondary/60 px-3 py-2 text-left">Total</td>
+              <td className="sticky left-0 bg-secondary/60 px-2 py-2 text-left sm:px-3">Total</td>
               {members.map((m) => {
                 const t = meals.filter((r) => r.member_id === m.id).reduce((a, r) => a + Number(r.count || 0), 0);
                 return <td key={m.id} className="px-2 py-2 text-center text-primary">{t || ""}</td>;
@@ -368,29 +365,43 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
   );
 }
 
-function MealPill({
-  active, disabled, onClick, variant,
-}: {
-  active: boolean; disabled?: boolean; onClick: () => void; variant: "lunch" | "dinner";
-}) {
-  const Icon = variant === "lunch" ? Sun : Moon;
-  const onCls = variant === "lunch"
-    ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
-    : "bg-accent text-accent-foreground shadow";
+function MealStepper({
+  value, disabled, onChange,
+}: { value: number; disabled?: boolean; onChange: (n: number) => void }) {
+  if (disabled) {
+    return (
+      <span className={`inline-flex h-8 w-9 items-center justify-center rounded-md text-xs font-semibold ${
+        value > 0 ? "bg-primary/90 text-primary-foreground" : "bg-secondary/40 text-muted-foreground"
+      }`}>
+        {value || ""}
+      </span>
+    );
+  }
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-pressed={active}
-      aria-label={variant === "lunch" ? "Lunch" : "Dinner"}
-      title={variant === "lunch" ? "Lunch" : "Dinner"}
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
-        active ? onCls : "bg-secondary/60 text-muted-foreground hover:bg-secondary"
-      } disabled:cursor-not-allowed disabled:opacity-60`}
-    >
-      <Icon className="h-3.5 w-3.5" />
-    </button>
+    <div className={`inline-flex items-center rounded-full border border-border/60 ${
+      value > 0 ? "bg-primary/15" : "bg-secondary/40"
+    }`}>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onChange(value - 1); }}
+        className="grid h-7 w-6 place-items-center rounded-l-full text-muted-foreground transition hover:bg-secondary disabled:opacity-30"
+        disabled={value <= 0}
+        aria-label="Decrease"
+      >
+        <Minus className="h-3 w-3" />
+      </button>
+      <span className={`min-w-5 select-none text-center text-xs font-semibold ${value > 0 ? "text-primary" : "text-muted-foreground"}`}>
+        {value}
+      </span>
+      <button
+        type="button"
+        onClick={(e) => { e.stopPropagation(); onChange(value + 1); }}
+        className="grid h-7 w-6 place-items-center rounded-r-full text-primary transition hover:bg-primary/20"
+        aria-label="Increase"
+      >
+        <Plus className="h-3 w-3" />
+      </button>
+    </div>
   );
 }
 
