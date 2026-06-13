@@ -83,38 +83,108 @@ function Dashboard() {
     <div className="min-h-screen pb-24">
       <Toaster richColors position="top-center" />
       <header className="sticky top-0 z-30 border-b border-border/50 bg-background/80 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-[var(--gradient-primary)] shadow-[var(--shadow-glow)]">
-              <Sparkles className="h-5 w-5 text-primary-foreground" />
+        <div className="mx-auto flex max-w-5xl flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-4 sm:py-3">
+          <div className="flex items-center justify-between gap-2 sm:justify-start sm:gap-3">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--gradient-primary)] shadow-[var(--shadow-glow)] sm:h-10 sm:w-10">
+                <Sparkles className="h-4 w-4 text-primary-foreground sm:h-5 sm:w-5" />
+              </div>
+              <FlatNameEditor
+                flatId={flat?.id}
+                name={flat?.name ?? "Flat Ledger"}
+                role={role}
+                canEdit={isManager}
+              />
             </div>
-            <div className="min-w-0">
-              <h1 className="truncate text-base font-semibold tracking-tight">{flat?.name ?? "Flat Ledger"}</h1>
-              <p className="text-xs text-muted-foreground">
-                {role === "manager" ? "Manager" : "Member"} · synced
-              </p>
+            <div className="sm:hidden">
+              <UserMenu profile={profileQ.data} onSignOut={async () => {
+                await supabase.auth.signOut();
+                navigate({ to: "/auth" });
+              }} />
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex items-center rounded-xl border border-border bg-card/60 px-1">
+            <div className="flex flex-1 items-center justify-between rounded-xl border border-border bg-card/60 px-1 sm:flex-none">
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => shift(-1)}><ChevronLeft className="h-4 w-4" /></Button>
               <span className="min-w-28 text-center text-sm font-medium">{monthLabel(key)}</span>
               <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => shift(1)}><ChevronRight className="h-4 w-4" /></Button>
             </div>
-            <UserMenu profile={profileQ.data} onSignOut={async () => {
-              await supabase.auth.signOut();
-              navigate({ to: "/auth" });
-            }} />
+            <div className="hidden sm:block">
+              <UserMenu profile={profileQ.data} onSignOut={async () => {
+                await supabase.auth.signOut();
+                navigate({ to: "/auth" });
+              }} />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pt-6">
+      <main className="mx-auto max-w-5xl px-3 pt-4 sm:px-4 sm:pt-6">
         <InstallHint />
 
         {flat && <DashboardBody flatId={flat.id} currency={currency} month={key} isManager={isManager} />}
       </main>
     </div>
+  );
+}
+
+function FlatNameEditor({
+  flatId, name, role, canEdit,
+}: { flatId?: string; name: string; role: "manager" | "member"; canEdit: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(name);
+  const [busy, setBusy] = useState(false);
+  const invalidate = useInvalidateAll();
+
+  useEffect(() => { setValue(name); }, [name]);
+
+  const save = async () => {
+    const v = value.trim();
+    if (!flatId || !v || v === name) { setEditing(false); return; }
+    setBusy(true);
+    const { error } = await supabase.from("flats").update({ name: v }).eq("id", flatId);
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("Renamed");
+    setEditing(false);
+    invalidate(flatId);
+  };
+
+  if (editing) {
+    return (
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Input
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") { setEditing(false); setValue(name); } }}
+          className="h-8 w-44 text-sm sm:w-56"
+          maxLength={60}
+        />
+        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={save} disabled={busy}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4 text-primary" />}
+        </Button>
+        <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => { setEditing(false); setValue(name); }}>
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => canEdit && setEditing(true)}
+      className="group min-w-0 text-left"
+    >
+      <div className="flex min-w-0 items-center gap-1.5">
+        <h1 className="truncate text-sm font-semibold tracking-tight sm:text-base">{name}</h1>
+        {canEdit && <Pencil className="h-3 w-3 shrink-0 text-muted-foreground opacity-60 group-hover:opacity-100" />}
+      </div>
+      <p className="text-[11px] text-muted-foreground sm:text-xs">
+        {role === "manager" ? "Manager" : "Member"} · synced
+      </p>
+    </button>
   );
 }
 
