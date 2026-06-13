@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export type FlatRow = { id: string; owner_id: string; name: string; currency: string };
 export type MemberRow = { id: string; flat_id: string; user_id: string | null; display_name: string; role: "manager" | "member" };
-export type MealRow = { id: string; flat_id: string; member_id: string; date: string; count: number };
+export type MealRow = { id: string; flat_id: string; member_id: string; date: string; count: number; lunch: boolean; dinner: boolean };
 export type ShopRow = { id: string; flat_id: string; date: string; description: string; amount: number; paid_by_member_id: string | null };
 export type DepositRow = { id: string; flat_id: string; member_id: string; date: string; amount: number; note: string | null };
 export type ExtraRow = { id: string; flat_id: string; month: string; category: string; description: string; amount: number };

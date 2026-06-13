@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Utensils, ShoppingCart, Wallet, BarChart3, Users, Settings as Cog,
   Plus, Trash2, ChevronLeft, ChevronRight, Sparkles, Loader2, LogOut,
-  Droplet, Receipt, Copy, UserPlus,
+  Droplet, Receipt, Copy, UserPlus, Sun, Moon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -208,18 +208,26 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
   const invalidate = useInvalidateAll();
 
   const mealMap = useMemo(() => {
-    const m: Record<string, Record<string, number>> = {};
-    meals.forEach((r) => { (m[r.date] ??= {})[r.member_id] = Number(r.count); });
+    const m: Record<string, Record<string, { lunch: boolean; dinner: boolean }>> = {};
+    meals.forEach((r) => {
+      (m[r.date] ??= {})[r.member_id] = { lunch: !!r.lunch, dinner: !!r.dinner };
+    });
     return m;
   }, [meals]);
 
-  const setCount = async (date: string, memberId: string, count: number) => {
+  const toggle = async (
+    date: string,
+    memberId: string,
+    current: { lunch: boolean; dinner: boolean },
+    which: "lunch" | "dinner",
+  ) => {
     if (!isManager) return;
-    if (count <= 0) {
+    const next = { ...current, [which]: !current[which] };
+    if (!next.lunch && !next.dinner) {
       await supabase.from("meal_entries").delete().eq("flat_id", flatId).eq("date", date).eq("member_id", memberId);
     } else {
       await supabase.from("meal_entries").upsert(
-        { flat_id: flatId, date, member_id: memberId, count },
+        { flat_id: flatId, date, member_id: memberId, lunch: next.lunch, dinner: next.dinner },
         { onConflict: "flat_id,member_id,date" },
       );
     }
@@ -233,7 +241,7 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
       <div className="border-b border-border/60 px-5 py-4">
         <h2 className="text-base font-semibold">Daily Meals</h2>
         <p className="text-xs text-muted-foreground">
-          {isManager ? "Tap a cell to mark 1 meal · double-tap for custom number" : "View-only"}
+          {isManager ? "Tap L for lunch · D for dinner — each counts as 1 meal." : "View-only"}
         </p>
       </div>
       <div className="overflow-x-auto">
@@ -249,28 +257,23 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
             {Array.from({ length: days }, (_, i) => i + 1).map((d) => {
               const dk = dateKey(month, d);
               const day = mealMap[dk] ?? {};
-              const sum = members.reduce((a, m) => a + (Number(day[m.id]) || 0), 0);
+              const sum = members.reduce((a, m) => {
+                const v = day[m.id];
+                return a + (v?.lunch ? 1 : 0) + (v?.dinner ? 1 : 0);
+              }, 0);
               return (
                 <tr key={dk} className="border-t border-border/40">
                   <td className="sticky left-0 z-10 bg-card/80 px-3 py-1.5 text-left text-muted-foreground">{d}</td>
                   {members.map((m) => {
-                    const v = Number(day[m.id]) || 0;
+                    const v = day[m.id] ?? { lunch: false, dinner: false };
                     return (
                       <td key={m.id} className="px-1 py-1 text-center">
-                        <button
-                          onClick={() => setCount(dk, m.id, v > 0 ? 0 : 1)}
-                          onDoubleClick={(e) => {
-                            e.preventDefault();
-                            const nv = prompt("Meals (0–9)?", String(v));
-                            if (nv != null) setCount(dk, m.id, Math.max(0, Math.min(9, Number(nv) || 0)));
-                          }}
-                          disabled={!isManager}
-                          className={`h-8 w-9 rounded-md text-xs font-semibold transition ${
-                            v > 0 ? "bg-primary/90 text-primary-foreground shadow" : "bg-secondary/60 text-muted-foreground hover:bg-secondary"
-                          } disabled:cursor-not-allowed disabled:opacity-70`}
-                        >
-                          {v > 0 ? v : ""}
-                        </button>
+                        <div className="inline-flex gap-1">
+                          <MealPill active={v.lunch} disabled={!isManager} variant="lunch"
+                            onClick={() => toggle(dk, m.id, v, "lunch")} />
+                          <MealPill active={v.dinner} disabled={!isManager} variant="dinner"
+                            onClick={() => toggle(dk, m.id, v, "dinner")} />
+                        </div>
                       </td>
                     );
                   })}
@@ -292,6 +295,32 @@ function MealsPanel({ flatId, month, members, meals, isManager }: { flatId: stri
         </table>
       </div>
     </Card>
+  );
+}
+
+function MealPill({
+  active, disabled, onClick, variant,
+}: {
+  active: boolean; disabled?: boolean; onClick: () => void; variant: "lunch" | "dinner";
+}) {
+  const Icon = variant === "lunch" ? Sun : Moon;
+  const onCls = variant === "lunch"
+    ? "bg-primary text-primary-foreground shadow-[var(--shadow-glow)]"
+    : "bg-accent text-accent-foreground shadow";
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-pressed={active}
+      aria-label={variant === "lunch" ? "Lunch" : "Dinner"}
+      title={variant === "lunch" ? "Lunch" : "Dinner"}
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
+        active ? onCls : "bg-secondary/60 text-muted-foreground hover:bg-secondary"
+      } disabled:cursor-not-allowed disabled:opacity-60`}
+    >
+      <Icon className="h-3.5 w-3.5" />
+    </button>
   );
 }
 

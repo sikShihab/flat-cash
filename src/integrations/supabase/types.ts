@@ -215,24 +215,30 @@ export type Database = {
           count: number
           created_at: string
           date: string
+          dinner: boolean
           flat_id: string
           id: string
+          lunch: boolean
           member_id: string
         }
         Insert: {
           count?: number
           created_at?: string
           date: string
+          dinner?: boolean
           flat_id: string
           id?: string
+          lunch?: boolean
           member_id: string
         }
         Update: {
           count?: number
           created_at?: string
           date?: string
+          dinner?: boolean
           flat_id?: string
           id?: string
+          lunch?: boolean
           member_id?: string
         }
         Relationships: [
